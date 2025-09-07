@@ -57,11 +57,18 @@
                     messageDiv.textContent = result.message;
                     messageDiv.className = 'mt-4 text-center font-medium text-green-400';
                     
-                    if (result.is_counselor) {
-                        setTimeout(() => { window.location.href = '/appointments'; }, 1000);
+                    // --- FIX ---
+                    // Use the redirect_url from the server's response instead of
+                    // trying to figure out the user type here in the javascript.
+                    if (result.redirect_url) {
+                        setTimeout(() => { window.location.href = result.redirect_url; }, 1000);
                     } else {
-                        setTimeout(() => { window.location.href = '/ai-support'; }, 1000);
+                        // Fallback in case redirect_url is missing for some reason
+                         messageDiv.textContent = 'Login successful, but redirect failed.';
+                         messageDiv.className = 'mt-4 text-center font-medium text-yellow-400';
                     }
+                    // --- END FIX ---
+
                 } else {
                     messageDiv.textContent = result.message || 'Invalid email or password.';
                     messageDiv.className = 'mt-4 text-center font-medium text-red-400';

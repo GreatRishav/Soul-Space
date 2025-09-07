@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoulSpace College Admin Dashboard</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for a clean, dark theme */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .card {
+            background-color: #1f2937; /* Gray-800 */
+            border-radius: 1.5rem; /* rounded-3xl */
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* shadow-xl */
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .chart-container {
+            width: 100%;
+            height: 300px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        /* Gradient for background */
+        .gradient-background {
+            background: linear-gradient(to bottom, #111827, #1f2937);
+        }
+    </style>
+    <!-- Chart.js CDN for creating charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen gradient-background">
+    <!-- Header Section with Navigation -->
+    <header class="bg-gray-800 shadow-md">
+        <nav class="container mx-auto p-4 flex justify-between items-center">
+            <a href="/admin" class="text-2xl font-bold text-white tracking-wider">SoulSpace</a>
+            <a href="/logout" class="text-sm font-medium text-red-400 hover:text-red-600">Logout</a>
+        </nav>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <div class="container mx-auto px-4 py-12 md:px-8">
+        <!-- Header Section -->
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-green-400">
+                SoulSpace College Admin Dashboard
+            </h1>
+            <p class="mt-4 text-lg md:text-xl text-gray-400">
+                Insights and Analytics on College Student Mental Health
+            </p>
+        </header>
+
+        <!-- Main Grid for Metrics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+            <!-- Card 1: User Demographics -->
+            <div class="card">
+                <h2 class="text-2xl font-semibold mb-6 text-blue-400">User Demographics</h2>
+                <div class="chart-container">
+                    <canvas id="demographicsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Card 2: Common Support Topics -->
+            <div class="card">
+                <h2 class="text-2xl font-semibold mb-6 text-green-400">Most Discussed Topics</h2>
+                <div class="chart-container">
+                    <canvas id="topicsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Card 3: Session Trends -->
+            <div class="card lg:col-span-2">
+                <h2 class="text-2xl font-semibold mb-6 text-purple-400">Weekly Session Trends</h2>
+                <div class="chart-container">
+                    <canvas id="sessionsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Card 4: AI Sentiment Analysis -->
+            <div class="card">
+                <h2 class="text-2xl font-semibold mb-6 text-yellow-400">AI Sentiment Analysis</h2>
+                <div class="chart-container">
+                    <canvas id="sentimentChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Card 5: Reported Emotional States -->
+            <div class="card">
+                <h2 class="text-2xl font-semibold mb-6 text-orange-400">Reported Emotional States</h2>
+                <div class="chart-container">
+                    <canvas id="emotionalStatesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Card 6: Top-Performing Resources -->
+            <div class="card md:col-span-2 lg:col-span-1">
+                <h2 class="text-2xl font-semibold mb-6 text-red-400">Top-Performing Resources</h2>
+                <ul id="resourceList" class="space-y-4">
+                    <!-- List items will be populated by JavaScript -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dummy Data for the Dashboard
+        const dashboardData = {
+            // Updated demographics to reflect a college student population
+            demographics: {
+                labels: ['B.Tech', 'M.Tech', 'PhD'],
+                data: [70, 25, 5],
+                backgroundColors: ['#3B82F6', '#8B5CF6', '#F472B6', '#FACC15', '#6EE7B7']
+            },
+            topics: {
+                labels: ['Anxiety', 'Depression', 'Stress', 'Relationships', 'Grief', 'Work-Life Balance'],
+                data: [150, 120, 180, 80, 55, 95],
+                backgroundColors: ['#4ade80', '#22c55e', '#16a34a', '#15803d', '#14532d', '#052e16']
+            },
+            sessions: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                data: [120, 150, 135, 160, 145, 200, 185],
+            },
+            sentiment: {
+                labels: ['Positive', 'Neutral', 'Negative'],
+                data: [75, 15, 10],
+                backgroundColors: ['#22C55E', '#EAB308', '#EF4444']
+            },
+            emotionalStates: {
+                labels: ['Loneliness', 'Anxiety', 'Depression', 'Stress', 'Contentment', 'Happiness'],
+                data: [25, 20, 15, 10, 18, 12],
+                backgroundColors: ['#F97316', '#F43F5E', '#A855F7', '#3B82F6', '#22C55E', '#FACC15']
+            },
+            resources: [
+                { title: "Managing Anxiety with Mindfulness", views: "12,450" },
+                { title: "The Science of Stress Reduction", views: "9,870" },
+                { title: "Building Stronger Relationships", views: "7,500" },
+                { title: "Finding Joy in the Everyday", views: "6,200" },
+                { title: "A Guide to Self-Care", views: "5,100" }
+            ]
+        };
+
+        // Function to create and render charts
+        function createCharts() {
+            // Demographics Pie Chart
+            const demographicsCtx = document.getElementById('demographicsChart').getContext('2d');
+            new Chart(demographicsCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: dashboardData.demographics.labels,
+                    datasets: [{
+                        data: dashboardData.demographics.data,
+                        backgroundColor: dashboardData.demographics.backgroundColors,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#9ca3af' } },
+                        tooltip: { callbacks: { label: function(context) { return context.label + ': ' + context.raw + '%'; } } }
+                    }
+                }
+            });
+
+            // Topics Bar Chart
+            const topicsCtx = document.getElementById('topicsChart').getContext('2d');
+            new Chart(topicsCtx, {
+                type: 'bar',
+                data: {
+                    labels: dashboardData.topics.labels,
+                    datasets: [{
+                        label: 'Conversations',
+                        data: dashboardData.topics.data,
+                        backgroundColor: dashboardData.topics.backgroundColors,
+                        borderColor: dashboardData.topics.backgroundColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#374151' }, ticks: { color: '#9ca3af' } },
+                        x: { grid: { color: '#374151' }, ticks: { color: '#9ca3af' } }
+                    }
+                }
+            });
+
+            // Sessions Line Chart
+            const sessionsCtx = document.getElementById('sessionsChart').getContext('2d');
+            new Chart(sessionsCtx, {
+                type: 'line',
+                data: {
+                    labels: dashboardData.sessions.labels,
+                    datasets: [{
+                        label: 'Total Sessions',
+                        data: dashboardData.sessions.data,
+                        borderColor: '#8B5CF6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.2)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { color: '#9ca3af' } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#374151' }, ticks: { color: '#9ca3af' } },
+                        x: { grid: { color: '#374151' }, ticks: { color: '#9ca3af' } }
+                    }
+                }
+            });
+
+            // Sentiment Doughnut Chart
+            const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+            new Chart(sentimentCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: dashboardData.sentiment.labels,
+                    datasets: [{
+                        data: dashboardData.sentiment.data,
+                        backgroundColor: dashboardData.sentiment.backgroundColors,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#9ca3af' } },
+                        tooltip: { callbacks: { label: function(context) { return context.label + ': ' + context.raw + '%'; } } }
+                    }
+                }
+            });
+            
+            // Emotional States Pie Chart
+            const emotionalStatesCtx = document.getElementById('emotionalStatesChart').getContext('2d');
+            new Chart(emotionalStatesCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: dashboardData.emotionalStates.labels,
+                    datasets: [{
+                        data: dashboardData.emotionalStates.data,
+                        backgroundColor: dashboardData.emotionalStates.backgroundColors,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#9ca3af' } },
+                        tooltip: { callbacks: { label: function(context) { return context.label + ': ' + context.raw + '%'; } } }
+                    }
+                }
+            });
+
+            // Populate Resource List
+            const resourceList = document.getElementById('resourceList');
+            dashboardData.resources.forEach(resource => {
+                const listItem = document.createElement('li');
+                listItem.className = "flex justify-between items-center bg-gray-700 p-4 rounded-lg";
+                listItem.innerHTML = `
+                    <span class="text-sm md:text-base font-medium text-gray-200">${resource.title}</span>
+                    <span class="text-xs md:text-sm text-gray-400">${resource.views} views</span>
+                `;
+                resourceList.appendChild(listItem);
+            });
+        }
+
+        // Initialize charts when the DOM is ready
+        document.addEventListener('DOMContentLoaded', createCharts);
+    </script>
+</body>
+</html>
