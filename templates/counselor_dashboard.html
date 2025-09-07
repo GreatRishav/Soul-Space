@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>SoulSpace - Counselor Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        #chat-messages::-webkit-scrollbar { width: 6px; }
+        #chat-messages::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-gray-700 shadow-md sticky top-0 z-50">
+        <div class="container mx-auto p-4 flex justify-between items-center">
+            <a href="/" class="text-xl font-bold text-white tracking-wide">SoulSpace</a>
+            <nav class="flex space-x-6 text-sm font-medium">
+                <a href="/ai-support" class="text-gray-300 hover:text-white">AI Support</a>
+                <a href="/appointments" class="text-white">Appointments</a>
+                <a href="/resources" class="text-gray-300 hover:text-white">Resources</a>
+                <a href="/community" class="text-gray-300 hover:text-white">Community</a>
+                <a href="/logout" class="text-red-400 hover:text-red-600">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Page Content -->
+    <div class="max-w-7xl mx-auto p-6 flex-grow">
+        <h2 class="text-3xl font-bold mb-6 text-center" id="page-title">Your Conversations</h2>
+        <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </div>
+
+    <!-- Chat Modal -->
+    <div id="chat-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+        <div class="w-full max-w-xl bg-gray-800 rounded-2xl shadow-xl flex flex-col h-[80vh] overflow-hidden">
+            <div class="p-4 bg-gray-700 flex items-center justify-between rounded-t-2xl">
+                <div class="flex items-center space-x-3">
+                    <img id="counselor-photo" class="w-10 h-10 rounded-full object-cover">
+                    <div>
+                        <h2 id="counselor-name" class="text-lg font-medium"></h2>
+                        <p class="text-sm text-gray-400">Online</p>
+                    </div>
+                </div>
+                <button id="close-modal" class="text-gray-400 hover:text-white font-bold text-2xl">×</button>
+            </div>
+            
+            <div id="chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto"></div>
+
+            <div class="p-4 bg-gray-700 flex items-center space-x-3 rounded-b-2xl">
+                <input id="message-input" type="text" placeholder="Type a message..." class="flex-1 py-3 px-4 rounded-full bg-gray-600 text-gray-100 focus:outline-none" />
+                <button id="send-btn" class="bg-blue-600 rounded-full p-3 hover:bg-blue-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 text-white rotate-90">
+                        <path d="M3.478 2.405a.75.75 0 0 0-.926.94l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.405Z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import the functions you need from the Firebase SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getDatabase, ref, push, onChildAdded, serverTimestamp, off, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+        
+        // --- Firebase Configuration ---
+        const firebaseConfig = {
+            databaseURL: "https://soul-space-16118-default-rtdb.asia-southeast1.firebasedatabase.app/"
+        };
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        // --- Simulated User IDs for Demo ---
+        const currentUserUID = "counselor_dr_emily"; 
+        
+        // Mock user data for the counselor's view
+        const mockUsers = [
+            { uid: "user_12345", name: "Alex Johnson", photo: "https://i.pravatar.cc/150?img=17" },
+            { uid: "user_67890", name: "Jessica Smith", photo: "https://i.pravatar.cc/150?img=18" },
+            { uid: "user_11223", name: "Chris Evans", photo: "https://i.pravatar.cc/150?img=19" },
+            { uid: "user_44556", name: "Maria Garcia", photo: "https://i.pravatar.cc/150?img=20" },
+            { uid: "counselor_rishav", name: "Rishav", photo: "https://i.pravatar.cc/150?img=21" },
+        ];
+
+        // UI element references
+        const chatModal = document.getElementById("chat-modal");
+        const counselorPhoto = document.getElementById("counselor-photo");
+        const counselorName = document.getElementById("counselor-name");
+        const chatMessages = document.getElementById("chat-messages");
+        const messageInput = document.getElementById("message-input");
+        const sendButton = document.getElementById("send-btn");
+        const closeModalButton = document.getElementById("close-modal");
+        const grid = document.getElementById("grid");
+        const pageTitle = document.getElementById("page-title");
+
+        // Reference to the active chat in the database
+        let chatRef;
+
+        // --- Core Functions ---
+        function renderUserCards(users) {
+            grid.innerHTML = "";
+            if (users.length === 0) {
+                grid.innerHTML = "<p class='col-span-full text-center text-gray-400'>No active conversations found.</p>";
+                return;
+            }
+
+            users.forEach((u) => {
+                const card = document.createElement("div");
+                card.className = "bg-gray-800 rounded-2xl shadow-xl p-4 flex flex-col items-center text-center";
+                card.innerHTML = `
+                    <img src="${u.photo}" alt="${u.name}" class="w-32 h-32 rounded-full mb-4 object-cover">
+                    <h3 class="text-xl font-semibold mb-1">${u.name}</h3>
+                    <p class="text-gray-300 text-sm mb-2">User</p>
+                    <button class="chat-button mt-4 w-full py-2 px-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-full shadow-lg">
+                        Respond
+                    </button>
+                `;
+                grid.appendChild(card);
+                
+                // Attach event listener
+                const chatButton = card.querySelector('.chat-button');
+                chatButton.addEventListener('click', () => {
+                    openChatModal(u.uid, u.name, u.photo);
+                });
+            });
+        }
+        
+        function addMessage(message, fromCurrentUser = true) {
+            const div = document.createElement("div");
+            div.className = fromCurrentUser ? "flex justify-end" : "flex justify-start";
+            div.innerHTML = `<div class="${fromCurrentUser ? "bg-blue-600" : "bg-gray-700"} rounded-2xl p-3 max-w-[70%] text-sm">${message}</div>`;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function openChatModal(otherPersonUID, name, photo) {
+            const chatID = [currentUserUID, otherPersonUID].sort().join('_');
+            
+            counselorPhoto.src = photo;
+            counselorName.textContent = name;
+            chatMessages.innerHTML = "";
+            chatModal.classList.remove("hidden");
+            messageInput.focus();
+
+            // Detach any previous listeners before attaching a new one
+            if (chatRef) {
+                off(chatRef);
+            }
+
+            // Set up Firebase chat reference to the messages sub-collection
+            chatRef = ref(database, 'chats/' + chatID + '/messages');
+
+            // Fetch initial messages and set up real-time listener
+            onChildAdded(chatRef, (snapshot) => {
+                const message = snapshot.val();
+                const fromCurrentUser = message.sender === currentUserUID;
+                addMessage(message.text, fromCurrentUser);
+            });
+
+            // Set up event listeners for sending messages
+            sendButton.onclick = () => sendMessage(otherPersonUID);
+            messageInput.onkeydown = (e) => {
+                if (e.key === "Enter") {
+                    sendMessage(otherPersonUID);
+                }
+            };
+        }
+
+        function sendMessage(otherPersonUID) {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            const messageData = {
+                sender: currentUserUID,
+                text: message,
+                timestamp: serverTimestamp()
+            };
+
+            // Push message to Firebase
+            push(chatRef, messageData)
+                .then(() => {
+                    console.log("Message sent successfully.");
+                })
+                .catch((error) => {
+                    console.error("Error sending message:", error);
+                });
+
+            messageInput.value = "";
+        }
+
+        closeModalButton.onclick = () => {
+            chatModal.classList.add("hidden");
+            if (chatRef) {
+                off(chatRef); // Detach the listener
+            }
+        };
+
+        // --- New function to render only active conversations ---
+        function renderActiveConversations() {
+            const chatsRef = ref(database, 'chats');
+            onValue(chatsRef, (snapshot) => {
+                const chats = snapshot.val();
+                const activeUserUIDs = [];
+                if (chats) {
+                    Object.keys(chats).forEach(chatID => {
+                        if (chatID.includes(currentUserUID)) {
+                            const [uid1, uid2] = chatID.split('_');
+                            const otherUID = uid1 === currentUserUID ? uid2 : uid1;
+                            // Check if the other person is a user and not another counselor
+                            const isUser = !otherUID.startsWith('counselor_');
+                            if (isUser) {
+                                activeUserUIDs.push(otherUID);
+                            }
+                        }
+                    });
+                }
+                const activeUsers = mockUsers.filter(u => activeUserUIDs.includes(u.uid));
+                renderUserCards(activeUsers);
+            });
+        }
+        
+        // --- Initial render logic ---
+        renderActiveConversations();
+    </script>
+</body>
+</html>

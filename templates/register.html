@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register | SoulSpace</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+    body { font-family: "Inter", sans-serif; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+</style>
+</head>
+<body class="bg-gray-900 text-gray-100 flex items-center justify-center min-h-screen p-4">
+<div class="w-full max-w-3xl bg-gray-800 rounded-2xl shadow-xl flex flex-col p-8 sm:p-12">
+    <h2 class="text-3xl font-semibold text-center mb-6 text-gray-100">Create an Account</h2>
+    <form id="registrationForm" class="space-y-6">
+        <!-- Step 1 -->
+        <div id="step-1">
+            <h3 class="text-xl font-medium mb-4 text-gray-200">Account Information</h3>
+            <div>
+                <label for="full_name" class="block text-sm font-medium text-gray-300">Full Name</label>
+                <input type="text" id="full_name" name="full_name" required class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+            </div>
+            <div class="mt-4">
+                <label for="age" class="block text-sm font-medium text-gray-300">Age</label>
+                <input type="number" id="age" name="age" required min="18" class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+            </div>
+            <div class="mt-4">
+                <label for="email" class="block text-sm font-medium text-gray-300">Email Address</label>
+                <input type="email" id="email" name="email" required class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+            </div>
+            <div class="mt-4">
+                <label for="password" class="block text-sm font-medium text-gray-300">Password</label>
+                <input type="password" id="password" name="password" required class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+            </div>
+            <div class="mt-4">
+                <label for="college" class="block text-sm font-medium text-gray-300">College</label>
+                <input type="text" id="college" name="college" class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+            </div>
+            <div class="mt-4">
+                <label for="year" class="block text-sm font-medium text-gray-300">Year</label>
+                <input type="text" id="year" name="year" class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+            </div>
+            <button type="button" id="next-btn" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg mt-6">Next</button>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="step-2" class="hidden">
+            <h3 class="text-xl font-medium mb-4 text-gray-200">Tell Us About Yourself</h3>
+            <div id="questions-container" class="space-y-6"></div>
+            <button type="submit" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg mt-6">Complete Registration</button>
+        </div>
+    </form>
+    <div id="message" class="mt-4 text-center font-medium"></div>
+</div>
+
+<script>
+const form = document.getElementById('registrationForm');
+const messageDiv = document.getElementById('message');
+const step1 = document.getElementById('step-1');
+const step2 = document.getElementById('step-2');
+const nextBtn = document.getElementById('next-btn');
+const questionsContainer = document.getElementById('questions-container');
+const step1Inputs = step1.querySelectorAll('input[required]');
+
+// Full list of 20 questions
+const questions = [
+    { q: "On a scale of 1-5, how would you rate your daily mood?", type: "scale" },
+    { q: "How would you describe your current stress level?", type: "radio", options: ["Low","Moderate","High","Very High"] },
+    { q: "On a scale of 1-5, how would you rate your sleep quality?", type: "scale" },
+    { q: "How would you describe your energy levels on a typical day?", type: "radio", options: ["Low","Moderate","High","Fluctuating"] },
+    { q: "How often do you feel anxious?", type: "radio", options: ["Never","Rarely","Sometimes","Often","Constantly"] },
+    { q: "When you feel stressed, how do you typically cope?", type: "text" },
+    { q: "How often do you feel connected to others?", type: "radio", options: ["Rarely or never","Sometimes","Often","Most of the time"] },
+    { q: "On a scale of 1-5, how would you rate your self-esteem or self-worth?", type: "scale" },
+    { q: "How often have you lost interest in activities you normally enjoy?", type: "radio", options: ["Rarely or never","Sometimes","Often","Most of the time"] },
+    { q: "How would you rate your ability to focus and concentrate?", type: "radio", options: ["Poor","Fair","Good","Excellent"] },
+    { q: "How often do you find yourself worrying about the future?", type: "radio", options: ["Rarely or never","Sometimes","Often","Constantly"] },
+    { q: "On a scale of 1-5, how would you rate your overall physical health?", type: "scale" },
+    { q: "How much stress do you feel about your financial situation?", type: "radio", options: ["None","A little","A moderate amount","A great deal"] },
+    { q: "In the past two weeks, how often have you felt down, depressed, or hopeless?", type: "radio", options: ["Not at all","Several days","More than half the days","Nearly every day"] },
+    { q: "Do you feel you have a strong support system?", type: "radio", options: ["Yes","No","Partially"] },
+    { q: "How often have you felt overwhelmed or unable to cope with everything you need to do?", type: "radio", options: ["Rarely or never","Sometimes","Often","Most of the time"] },
+    { q: "How often do you practice mindfulness or meditation?", type: "radio", options: ["Daily","A few times a week","Rarely","Never"] },
+    { q: "How often do you exercise or engage in physical activity?", type: "radio", options: ["Daily","A few times a week","Rarely","Never"] },
+    { q: "Have you experienced any significant life changes recently?", type: "text" },
+    { q: "On a scale of 1-5, how would you rate your overall sense of well-being?", type: "scale" }
+];
+
+function generateQuestions() {
+    questions.forEach((qObj, index) => {
+        const qDiv = document.createElement('div');
+        qDiv.className = 'bg-gray-700 p-5 rounded-lg';
+        let inputHtml = '';
+
+        if (qObj.type === 'scale') {
+            inputHtml = `<div class="flex justify-between items-center text-sm mt-2"><span>1</span><div class="flex-1 px-4"><input type="range" name="q-${index}" min="1" max="5" value="3" class="w-full cursor-pointer" required></div><span>5</span></div>`;
+        } else if (qObj.type === 'radio') {
+            inputHtml = qObj.options.map(option => `<label class="block mt-2"><input type="radio" name="q-${index}" value="${option}" required class="mr-2">${option}</label>`).join('');
+        } else {
+            const val = qObj.default ? `value="${qObj.default}"` : '';
+            inputHtml = `<input type="text" name="q-${index}" ${val} class="mt-2 block w-full px-4 py-2 bg-gray-600 rounded-lg text-gray-100" placeholder="Type your answer here..." required>`;
+        }
+
+        qDiv.innerHTML = `<p class="text-sm font-medium text-gray-200">${qObj.q}</p>${inputHtml}`;
+        questionsContainer.appendChild(qDiv);
+    });
+}
+generateQuestions();
+
+// Next button
+nextBtn.addEventListener('click', () => {
+    if (Array.from(step1Inputs).every(input => input.checkValidity())) {
+        step1Inputs.forEach(input => input.removeAttribute('required'));
+        step1.classList.add('hidden');
+        step2.classList.remove('hidden');
+        messageDiv.textContent = '';
+    } else {
+        messageDiv.textContent = "Please fill in all required fields to continue.";
+        messageDiv.className = 'mt-4 text-center font-medium text-red-400';
+    }
+});
+
+// Submit form
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const answers = [];
+    questions.forEach((qObj,index)=>{
+        let answerValue='';
+        if(qObj.type==='radio'){
+            const selected=document.querySelector(`input[name="q-${index}"]:checked`);
+            if(selected) answerValue=selected.value;
+        } else {
+            const input=document.querySelector(`input[name="q-${index}"]`);
+            if(input) answerValue=input.value;
+        }
+        if(answerValue) answers.push({question:qObj.q,answer:answerValue});
+    });
+
+    const payload = {
+        full_name: document.getElementById('full_name').value,
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+        age: document.getElementById('age').value,
+        college: document.getElementById('college').value,
+        year: document.getElementById('year').value,
+        answers
+    };
+
+    try {
+        const res = await fetch('/api/register',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(payload)
+        });
+        const result = await res.json();
+        messageDiv.textContent = result.message;
+        messageDiv.className = `mt-4 text-center font-medium ${result.success?'text-green-400':'text-red-400'}`;
+        if(result.success){
+            form.reset();
+            setTimeout(()=>window.location.href='/login',2000);
+        }
+    } catch(err){
+        console.error(err);
+        messageDiv.textContent='An error occurred. Please try again.';
+        messageDiv.className='mt-4 text-center font-medium text-red-400';
+    }
+});
+</script>
+</body>
+</html>
