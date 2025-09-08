@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>SoulSpace - Appointments</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        #chat-messages::-webkit-scrollbar { width: 6px; }
+        #chat-messages::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 4px; }
+        .tab-active {
+            border-bottom: 2px solid #4f46e5;
+            color: #ffffff;
+        }
+        @keyframes pulse {
+          0%, 100% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(1.1); opacity: 0.7; }
+        }
+        .is-listening {
+          animation: pulse 1.5s infinite;
+          background-color: #ef4444; /* Red color */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col">
+
+    <header class="bg-gray-700 shadow-md sticky top-0 z-50">
+        <div class="container mx-auto p-4 flex justify-between items-center">
+            <a href="/" class="text-xl font-bold text-white tracking-wide">SoulSpace</a>
+            <nav class="flex space-x-6 text-sm font-medium">
+                <a href="/ai-support" class="text-gray-300 hover:text-white">AI Support</a>
+                <a href="/appointments" class="text-white">Appointments</a>
+                <a href="/resources" class="text-gray-300 hover:text-white">Resources</a>
+                <a href="/community" class="text-gray-300 hover:text-white">Community</a>
+                <a href="/logout" class="text-red-400 hover:text-red-600">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto p-6 flex-grow w-full">
+        <div id="recommendation-section" class="mb-12">
+            <h2 class="text-3xl font-bold mb-6 text-center">For You</h2>
+            <div id="recommendation-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+
+        <h2 id="main-section-title" class="text-3xl font-bold mb-6 text-center">Meet Our Professionals</h2>
+
+        <div class="border-b border-gray-600 mb-6">
+            <nav class="flex justify-center -mb-px space-x-8" aria-label="Tabs">
+                <button class="tab whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg text-gray-400 hover:text-white tab-active" data-section="psychiatrists">Psychiatrists</button>
+                <button class="tab whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg text-gray-400 hover:text-white" data-section="counselors">Counselors</button>
+                <button class="tab whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg text-gray-400 hover:text-white" data-section="student_counselors">Student Counselors</button>
+            </nav>
+        </div>
+        
+        <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </div>
+
+    <div id="chat-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+        <div class="w-full max-w-xl bg-gray-800 rounded-2xl shadow-xl flex flex-col h-[80vh] overflow-hidden">
+            <div class="p-4 bg-gray-700 flex items-center justify-between rounded-t-2xl">
+                <div class="flex items-center space-x-3">
+                    <img id="modal-photo" class="w-10 h-10 rounded-full object-cover">
+                    <div>
+                        <h2 id="modal-name" class="text-lg font-medium"></h2>
+                        <p class="text-sm text-gray-400">AI Assistant</p>
+                    </div>
+                </div>
+                <button id="close-modal" class="text-gray-400 hover:text-white font-bold text-2xl">×</button>
+            </div>
+            
+            <div id="chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto"></div>
+
+            <div class="p-4 bg-gray-700 flex items-center space-x-3 rounded-b-2xl">
+                <select id="lang-select" class="bg-gray-600 text-gray-100 rounded-lg p-2">
+                    <option value="en-IN">English</option>
+                    <option value="hi-IN">Hindi</option>
+                    <option value="bn-IN">Bengali</option>
+                    <option value="ks-IN">Kashmiri</option>
+                    <option value="mr-IN">Marathi</option>
+                    <option value="ta-IN">Tamil</option>
+                    <option value="te-IN">Telugu</option>
+                    <option value="kn-IN">Kannada</option>
+                    <option value="gu-IN">Gujarati</option>
+                    <option value="ml-IN">Malayalam</option>
+                    <option value="pa-IN">Punjabi</option>
+                    <option value="ur-IN">Urdu</option>
+                </select>
+                <input id="message-input" type="text" placeholder="Type a message..." class="flex-1 py-3 px-4 rounded-full bg-gray-600 text-gray-100 focus:outline-none" />
+                <button id="voice-btn" class="bg-gray-600 rounded-full p-3 hover:bg-gray-500">🎤</button>
+                <button id="send-btn" class="bg-blue-600 rounded-full p-3 hover:bg-blue-700">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- UI ELEMENTS ---
+        const grid = document.getElementById("grid");
+        const recommendationGrid = document.getElementById("recommendation-grid");
+        const recommendationSection = document.getElementById("recommendation-section");
+        const mainSectionTitle = document.getElementById("main-section-title");
+        const tabs = document.querySelectorAll(".tab");
+        const chatModal = document.getElementById("chat-modal");
+        const closeModalButton = document.getElementById("close-modal");
+        const modalPhoto = document.getElementById("modal-photo");
+        const modalName = document.getElementById("modal-name");
+        const chatMessages = document.getElementById("chat-messages");
+        const messageInput = document.getElementById("message-input");
+        const sendButton = document.getElementById("send-btn");
+        const voiceButton = document.getElementById("voice-btn");
+        const langSelect = document.getElementById("lang-select");
+
+        // --- DYNAMIC DATA ---
+        let professionals = { psychiatrists: [], counselors: [], student_counselors: [] };
+        
+        const answerExpertiseMap = {
+            q14: { 'More than half the days': 'depression', 'Nearly every day': 'hopelessness' },
+            q5: { 'Often': 'anxiety', 'Very Often': 'anxiety' },
+            q2: { 'High': 'stress', 'Very High': 'stress' },
+            q6: { 'Unhealthy habits': 'coping', 'I don\'t cope well': 'coping' },
+            q7: { 'Rarely': 'connectedness', 'Never': 'connectedness' },
+            q15: { 'No': 'support', 'Not really': 'support' },
+            q8: { '1': 'self-esteem', '2': 'self-esteem' },
+            q9: { 'Often': 'interest', 'Very Often': 'interest' },
+            q10: { 'Poor': 'focus', 'Very Poor': 'focus' },
+            q16: { 'Often': 'overwhelmed', 'Very Often': 'overwhelmed' }
+        };
+
+        let chatHistory = [];
+        let userNeeds = new Set();
+        let activeSection = 'psychiatrists';
+
+        function createCard(professional) {
+            const card = document.createElement("div");
+            card.className = "bg-gray-800 rounded-2xl shadow-xl p-4 flex flex-col items-center text-center";
+            card.innerHTML = `
+                <img src="${professional.photo}" alt="${professional.name}" class="w-32 h-32 rounded-full mb-4 object-cover">
+                <h3 class="text-xl font-semibold mb-1">${professional.name}</h3>
+                <p class="text-gray-300 text-sm mb-2 flex-grow">${professional.description}</p>
+                <button class="chat-button mt-4 w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-full shadow-lg">
+                    Chat
+                </button>
+            `;
+            card.querySelector('.chat-button').addEventListener('click', () => openChatModal(professional));
+            return card;
+        }
+
+        function openChatModal(professional) {
+            chatHistory = [];
+            modalPhoto.src = professional.photo;
+            modalName.textContent = professional.name;
+            chatMessages.innerHTML = "";
+            messageInput.value = "";
+            const initialUserMessage = `Hello, I would like to speak with ${professional.name}. Please greet me and ask how you can help.`;
+            sendMessage(initialUserMessage, true);
+            chatModal.classList.remove("hidden");
+            messageInput.focus();
+        }
+
+        function addChatMessage(message, fromUser) {
+            const div = document.createElement("div");
+            div.className = fromUser ? "flex justify-end" : "flex justify-start";
+            div.innerHTML = `<div class="${fromUser ? "bg-blue-600" : "bg-gray-700"} rounded-2xl p-3 max-w-[70%] text-sm">${message}</div>`;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendMessage(message, isInitialMessage = false) {
+            if (!isInitialMessage) {
+                addChatMessage(message, true);
+            }
+            chatHistory.push({ role: 'user', parts: [message] });
+            try {
+                const res = await fetch("/api/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: message,
+                        history: chatHistory.slice(0, -1),
+                        language: langSelect.value
+                    }),
+                });
+                const data = await res.json();
+                addChatMessage(data.reply, false);
+                chatHistory.push({ role: 'model', parts: [data.reply] });
+            } catch (err) {
+                addChatMessage("⚠️ Server error.", false);
+            }
+        }
+
+        function renderSection(sectionName) {
+            grid.innerHTML = "";
+            professionals[sectionName].forEach(p => {
+                grid.appendChild(createCard(p));
+            });
+        }
+
+        function sortAndRenderAllSections() {
+            if (userNeeds.size > 0) {
+                mainSectionTitle.textContent = "Professionals To Best Treat Your Mental Health";
+            } else {
+                mainSectionTitle.textContent = "Meet Our Professionals";
+            }
+            for (const sectionName in professionals) {
+                const scoredProfessionals = professionals[sectionName].map(p => {
+                    const score = p.expertise.reduce((acc, e) => acc + (userNeeds.has(e) ? 1 : 0), 0);
+                    return { ...p, score };
+                }).sort((a, b) => b.score - a.score);
+                professionals[sectionName] = scoredProfessionals;
+            }
+            renderSection(activeSection);
+        }
+
+        async function getRecommendation(answers) {
+            const allProfessionals = [...professionals.psychiatrists, ...professionals.counselors, ...professionals.student_counselors];
+            for (const question in answers) {
+                const answer = answers[question];
+                if (answerExpertiseMap[question] && answerExpertiseMap[question][answer]) {
+                    userNeeds.add(answerExpertiseMap[question][answer]);
+                }
+            }
+            if (userNeeds.size === 0) {
+                 recommendationSection.style.display = 'none';
+                 return;
+            }
+            const scoredProfessionals = allProfessionals.map(p => {
+                const score = p.expertise.reduce((acc, e) => acc + (userNeeds.has(e) ? 1 : 0), 0);
+                return { ...p, score };
+            }).sort((a, b) => b.score - a.score);
+            const top3 = scoredProfessionals.slice(0, 3).filter(p => p.score > 0);
+            if (top3.length > 0) {
+                recommendationGrid.innerHTML = "";
+                top3.forEach(p => {
+                    recommendationGrid.appendChild(createCard(p));
+                });
+            } else {
+                recommendationSection.style.display = 'none';
+            }
+        }
+
+        function handleUserSubmit() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            sendMessage(message);
+            messageInput.value = "";
+        }
+
+        async function initializePage() {
+            try {
+                const profResponse = await fetch('/api/professionals');
+                if (profResponse.ok) {
+                    professionals = await profResponse.json();
+                } else {
+                    console.error("Failed to load professionals data.");
+                }
+            } catch (error) {
+                console.error("Error fetching professionals:", error);
+            }
+
+            try {
+                const ansResponse = await fetch('/api/answers');
+                if (ansResponse.ok) {
+                    const answers = await ansResponse.json();
+                    await getRecommendation(answers);
+                } else {
+                     recommendationSection.style.display = 'none';
+                }
+            } catch (error) {
+                console.error("Could not fetch user answers for sorting:", error);
+                recommendationSection.style.display = 'none';
+            }
+            
+            sortAndRenderAllSections();
+        }
+
+        tabs.forEach(tab => {
+            tab.addEventListener("click", () => {
+                tabs.forEach(t => t.classList.remove("tab-active"));
+                tab.classList.add("tab-active");
+                activeSection = tab.dataset.section;
+                renderSection(activeSection);
+            });
+        });
+        
+        sendButton.addEventListener("click", handleUserSubmit);
+        messageInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                handleUserSubmit();
+            }
+        });
+
+        closeModalButton.addEventListener("click", () => {
+            chatModal.classList.add("hidden");
+            if (recognition) recognition.stop();
+            voiceButton.classList.remove("is-listening");
+        });
+
+        const recognition = "webkitSpeechRecognition" in window ? new webkitSpeechRecognition() : null;
+        if (recognition) {
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            voiceButton.addEventListener("click", () => {
+                recognition.lang = langSelect.value;
+                recognition.start();
+            });
+            recognition.onstart = () => voiceButton.classList.add("is-listening");
+            recognition.onend = () => voiceButton.classList.remove("is-listening");
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                messageInput.value = transcript;
+                handleUserSubmit();
+            };
+            recognition.onerror = (event) => {
+                console.error("Speech recognition error:", event.error);
+                addChatMessage("⚠️ Sorry, I couldn't hear that. Please try again.", false);
+            };
+        } else {
+            voiceButton.style.display = "none";
+        }
+        
+        initializePage();
+    </script>
+</body>
+</html>
