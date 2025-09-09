@@ -63,3 +63,7 @@ def resources():
 @main_bp.route('/community')
 def community():
     return render_template('community.html')
+
+@main_bp.route('/gaming')
+def gaming():
+    return render_template('games.html')
