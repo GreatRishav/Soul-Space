@@ -18,7 +18,7 @@ class Config:
     MYSQL_DB = 'tmsl_student'
 
     # Gemini Config
-    GEMINI_API_KEY = "AIzaSyDoYXeVb9SGGGL2oPnoRamtk-UpIszg4sc"
+    GEMINI_API_KEY = "AIzaSyCNvcQ0ZjLOofRp9TTQnUZDIy9UjT4raW0"
 
     # Mail Config
     MAIL_SERVER = 'smtp.gmail.com'
