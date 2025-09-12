@@ -24,15 +24,19 @@ def logout():
 @auth_bp.route('/api/register', methods=['POST'])
 def register_api():
     data = request.get_json()
+    if not data:
+        return jsonify({"success": False, "message": "Invalid request format."}), 400
+
     email = data.get('email')
     password = data.get('password')
     name = data.get('full_name')
     age = data.get('age')
     college = data.get('college')
-    year = data.get('year')
+    semester = data.get('semester')
+    course = data.get('course')
     answers = data.get('answers', [])
 
-    if not all([email, password, name, age, college, year]) or len(answers) != 20:
+    if not all([email, password, name, age, college, semester, course]) or len(answers) != 20:
         return jsonify({"success": False, "message": "All fields and 20 answers are required."}), 400
     
     if get_user_by_email(email):
@@ -40,18 +44,30 @@ def register_api():
 
     hashed_password = generate_password_hash(password)
     try:
-        user_id = execute_query(
-            "INSERT INTO users (name, email, password, age, college, year) VALUES (%s,%s,%s,%s,%s,%s)",
-            (name, email, hashed_password, age, college, year),
+        # Step 1: Insert the new user into the database.
+        execute_query(
+            "INSERT INTO users (name, email, password, age, college, semester, course) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (name, email, hashed_password, age, college, semester, course),
             commit=True
         )
+
+        # Step 2: Fetch the newly created user's ID using their unique email.
+        new_user = get_user_by_email(email)
+        if not new_user:
+            return jsonify({"success": False, "message": "Critical error: Failed to retrieve user after creation."}), 500
+        user_id = new_user['id']
+
+        # Step 3: Insert the questionnaire answers with the new user_id.
+        answer_values = tuple(ans['answer'] for ans in answers)
         q_placeholders = ','.join(['%s'] * 20)
         query = f"INSERT INTO questionnaire_results (user_id, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20) VALUES (%s, {q_placeholders})"
-        execute_query(query, (user_id,) + tuple(answers), commit=True)
+        
+        execute_query(query, (user_id,) + answer_values, commit=True)
+        
         return jsonify({"success": True, "message": "Registration successful. You can now log in."})
     except Exception as e:
-        logging.error(f"Registration error: {e}")
-        return jsonify({"success": False, "message": "Database error during registration."}), 500
+        logging.error(f"Registration database error: {e}")
+        return jsonify({"success": False, "message": "A database error occurred during registration."}), 500
 
 @auth_bp.route('/api/login', methods=['POST'])
 def login_api():
@@ -64,19 +80,17 @@ def login_api():
         session['user_id'] = user['id']
         session['email'] = user['email']
         
-        # Use 'current_app' to safely access the app's config
-        is_counselor = email in current_app.config['COUNSELOR_EMAILS']
-        is_admin = email in current_app.config['ADMIN_EMAILS']
+        is_counselor = email in current_app.config.get('COUNSELOR_EMAILS', [])
+        is_admin = email in current_app.config.get('ADMIN_EMAILS', [])
         session['is_counselor'] = is_counselor
         session['is_admin'] = is_admin
 
-        # Determine the correct redirect URL based on user role
         if is_admin:
             redirect_url = url_for('main.admin_dashboard')
         elif is_counselor:
             redirect_url = url_for('main.counselor_dashboard')
         else:
-            redirect_url = url_for('main.ai_support') # Normal users go to AI support
+            redirect_url = url_for('main.ai_support')
         
         return jsonify({"success": True, "redirect_url": redirect_url})
     else:

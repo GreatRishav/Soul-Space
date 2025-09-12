@@ -11,13 +11,14 @@
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type="number"] { -moz-appearance: textfield; }
+    /* Style for invalid select */
+    select:invalid { color: #9ca3af; }
 </style>
 </head>
 <body class="bg-gray-900 text-gray-100 flex items-center justify-center min-h-screen p-4">
 <div class="w-full max-w-3xl bg-gray-800 rounded-2xl shadow-xl flex flex-col p-8 sm:p-12">
     <h2 class="text-3xl font-semibold text-center mb-6 text-gray-100">Create an Account</h2>
     <form id="registrationForm" class="space-y-6">
-        <!-- Step 1 -->
         <div id="step-1">
             <h3 class="text-xl font-medium mb-4 text-gray-200">Account Information</h3>
             <div>
@@ -36,18 +37,28 @@
                 <label for="password" class="block text-sm font-medium text-gray-300">Password</label>
                 <input type="password" id="password" name="password" required class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
             </div>
+            
             <div class="mt-4">
                 <label for="college" class="block text-sm font-medium text-gray-300">College</label>
-                <input type="text" id="college" name="college" class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+                <input type="text" id="college" name="college" required class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
             </div>
             <div class="mt-4">
-                <label for="year" class="block text-sm font-medium text-gray-300">Year</label>
-                <input type="text" id="year" name="year" class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+                <label for="semester" class="block text-sm font-medium text-gray-300">Semester</label>
+                <input type="text" id="semester" name="semester" required class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
             </div>
+            <div class="mt-4">
+                <label for="course" class="block text-sm font-medium text-gray-300">Which Course</label>
+                <select id="course" name="course" required class="mt-1 block w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-gray-100">
+                    <option value="" disabled selected>Select your course</option>
+                    <option value="BTech">B.Tech</option>
+                    <option value="MTech">M.Tech</option>
+                    <option value="PhD">Ph.D</option>
+                </select>
+            </div>
+
             <button type="button" id="next-btn" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg mt-6">Next</button>
         </div>
 
-        <!-- Step 2 -->
         <div id="step-2" class="hidden">
             <h3 class="text-xl font-medium mb-4 text-gray-200">Tell Us About Yourself</h3>
             <div id="questions-container" class="space-y-6"></div>
@@ -64,9 +75,8 @@ const step1 = document.getElementById('step-1');
 const step2 = document.getElementById('step-2');
 const nextBtn = document.getElementById('next-btn');
 const questionsContainer = document.getElementById('questions-container');
-const step1Inputs = step1.querySelectorAll('input[required]');
+const step1Inputs = step1.querySelectorAll('input[required], select[required]');
 
-// Full list of 20 questions
 const questions = [
     { q: "On a scale of 1-5, how would you rate your daily mood?", type: "scale" },
     { q: "How would you describe your current stress level?", type: "radio", options: ["Low","Moderate","High","Very High"] },
@@ -101,8 +111,7 @@ function generateQuestions() {
         } else if (qObj.type === 'radio') {
             inputHtml = qObj.options.map(option => `<label class="block mt-2"><input type="radio" name="q-${index}" value="${option}" required class="mr-2">${option}</label>`).join('');
         } else {
-            const val = qObj.default ? `value="${qObj.default}"` : '';
-            inputHtml = `<input type="text" name="q-${index}" ${val} class="mt-2 block w-full px-4 py-2 bg-gray-600 rounded-lg text-gray-100" placeholder="Type your answer here..." required>`;
+            inputHtml = `<input type="text" name="q-${index}" class="mt-2 block w-full px-4 py-2 bg-gray-600 rounded-lg text-gray-100" placeholder="Type your answer here..." required>`;
         }
 
         qDiv.innerHTML = `<p class="text-sm font-medium text-gray-200">${qObj.q}</p>${inputHtml}`;
@@ -111,62 +120,65 @@ function generateQuestions() {
 }
 generateQuestions();
 
-// Next button
 nextBtn.addEventListener('click', () => {
     if (Array.from(step1Inputs).every(input => input.checkValidity())) {
-        step1Inputs.forEach(input => input.removeAttribute('required'));
         step1.classList.add('hidden');
         step2.classList.remove('hidden');
         messageDiv.textContent = '';
     } else {
         messageDiv.textContent = "Please fill in all required fields to continue.";
         messageDiv.className = 'mt-4 text-center font-medium text-red-400';
+        // This will trigger the browser's own validation popups
+        form.reportValidity();
     }
 });
 
-// Submit form
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const answers = [];
-    questions.forEach((qObj,index)=>{
-        let answerValue='';
-        if(qObj.type==='radio'){
-            const selected=document.querySelector(`input[name="q-${index}"]:checked`);
-            if(selected) answerValue=selected.value;
+    questions.forEach((qObj, index) => {
+        let answerValue = '';
+        if (qObj.type === 'radio') {
+            const selected = document.querySelector(`input[name="q-${index}"]:checked`);
+            if (selected) answerValue = selected.value;
         } else {
-            const input=document.querySelector(`input[name="q-${index}"]`);
-            if(input) answerValue=input.value;
+            const input = document.querySelector(`input[name="q-${index}"]`);
+            if (input) answerValue = input.value;
         }
-        if(answerValue) answers.push({question:qObj.q,answer:answerValue});
+        answers.push({ question: qObj.q, answer: answerValue });
     });
 
     const payload = {
         full_name: document.getElementById('full_name').value,
         email: document.getElementById('email').value,
         password: document.getElementById('password').value,
-        age: document.getElementById('age').value,
+        age: parseInt(document.getElementById('age').value, 10),
         college: document.getElementById('college').value,
-        year: document.getElementById('year').value,
-        answers
+        semester: document.getElementById('semester').value,
+        course: document.getElementById('course').value,
+        answers: answers
     };
 
     try {
-        const res = await fetch('/api/register',{
-            method:'POST',
-            headers:{'Content-Type':'application/json'},
-            body:JSON.stringify(payload)
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
         });
+
         const result = await res.json();
+        
         messageDiv.textContent = result.message;
-        messageDiv.className = `mt-4 text-center font-medium ${result.success?'text-green-400':'text-red-400'}`;
-        if(result.success){
+        messageDiv.className = `mt-4 text-center font-medium ${res.ok ? 'text-green-400' : 'text-red-400'}`;
+        
+        if (res.ok) {
             form.reset();
-            setTimeout(()=>window.location.href='/login',2000);
+            setTimeout(() => window.location.href = '/login', 2000);
         }
-    } catch(err){
-        console.error(err);
-        messageDiv.textContent='An error occurred. Please try again.';
-        messageDiv.className='mt-4 text-center font-medium text-red-400';
+    } catch (err) {
+        console.error("Registration submission error:", err);
+        messageDiv.textContent = 'An error occurred. Please try again.';
+        messageDiv.className = 'mt-4 text-center font-medium text-red-400';
     }
 });
 </script>
